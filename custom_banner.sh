@@ -6,7 +6,18 @@ pkg install figlet toilet ruby curl ncurses-utils -y
 gem install lolcat
 
 mkdir -p $PREFIX/share/figlet
-curl -sL https://raw.githubusercontent.com/xero/figlet-fonts/master/ANSI%20Shadow.flf -o "$PREFIX/share/figlet/ANSI Shadow.flf"
+
+# ANSI Shadow ফন্ট ডাউনলোড — না হলে ডিফল্ট ফন্টে ফলব্যাক
+FONT_FILE="$PREFIX/share/figlet/ANSI Shadow.flf"
+FIGLET_FONT="ANSI Shadow"
+if [ ! -s "$FONT_FILE" ]; then
+    echo -e "\e[1;33m[+] Downloading ANSI Shadow font...\e[0m"
+    curl -fsSL --retry 2 "https://raw.githubusercontent.com/xero/figlet-fonts/master/ANSI%20Shadow.flf" -o "$FONT_FILE"
+fi
+if [ ! -s "$FONT_FILE" ]; then
+    echo -e "\e[1;31m[!] ANSI Shadow font download failed — using default font instead.\e[0m"
+    FIGLET_FONT="standard"
+fi
 
 clear
 echo -e "\e[1;32m=================================================\e[0m"
@@ -32,19 +43,27 @@ INNER_EOF
 echo "BNAME=\"$bname\"" >> $PREFIX/etc/bash.bashrc
 echo "TAGNAME=\"$tagname\"" >> $PREFIX/etc/bash.bashrc
 echo "PPREFIX=\"$p_prefix\"" >> $PREFIX/etc/bash.bashrc
+echo "FIGLET_FONT=\"$FIGLET_FONT\"" >> $PREFIX/etc/bash.bashrc
 
 cat << 'INNER_EOF' >> $PREFIX/etc/bash.bashrc
 
 clear
 DISK_INFO=$(df -h /data | awk 'NR==2 {print "Disk usage: " $5 " | U" $3 " of T" $2}')
-WIDTH=58
+
+# স্ক্রিনের চওড়া অনুযায়ী বক্সের সাইজ (সর্বোচ্চ 58, সর্বনিম্ন 30)
+TERM_W=$(tput cols 2>/dev/null || echo 58)
+WIDTH=$((TERM_W - 2))
+[ "$WIDTH" -gt 58 ] && WIDTH=58
+[ "$WIDTH" -lt 30 ] && WIDTH=30
 
 # উপরের হেডার ও বর্ডার
 printf "\e[1;33m%*s\e[0m\n" $(((${#DISK_INFO}+$WIDTH)/2)) "[💾] $DISK_INFO"
 echo -e "\e[1;32m┌$(printf '─%.0s' $(seq 1 $WIDTH))┐\e[0m"
 
-# বক্সের ভেতর মাল্টিকালার ব্যানার (ANSI Shadow + Multi-color Lolcat)
-figlet -f "ANSI Shadow" -w $WIDTH -c "$BNAME" | lolcat -f -p 1.2 -F 0.3
+# বক্সের ভেতর মাল্টিকালার ব্যানার (figlet + lolcat)
+# ফন্ট ফাইল না থাকলে ডিফল্ট ফন্টে ফলব্যাক
+[ ! -s "$PREFIX/share/figlet/$FIGLET_FONT.flf" ] && FIGLET_FONT="standard"
+figlet -f "$FIGLET_FONT" -w $WIDTH -c "$BNAME" | lolcat -f -p 1.2 -F 0.3
 
 # নিচের বর্ডার ও ট্যাগলাইন
 echo -e "\e[1;32m└$(printf '─%.0s' $(seq 1 $WIDTH))┘\e[0m"
@@ -60,7 +79,9 @@ set_prompt() {
     local DIR_NAME=$(basename "$PWD")
     [ "$PWD" = "$HOME" ] && DIR_NAME="~/$BNAME" || DIR_NAME="~/$DIR_NAME"
     
-    PS1="\[\e[1;32m\]┌─[\[\e[1;36m\]${PPREFIX}\[\e[1;31m\]@\[\e[1;37m\]${BNAME}\[\e[1;32m\]]-[\[\e[1;33m\]${DIR_NAME}\[\e[1;32m\]]\n\[\e[1;32m\]└───\[\e[1;36m\]>>> \[\e[0m\]"
+    
+    PS1="\[\e[1;32m\]┌─[\[\e[1;36m\]${PPREFIX}\[\e[1;31m\]@\[\e[1;37m\]${BNAME}\[\e[1;32m\]]-[\[\e[1;33m\]${DIR_NAME}\[\e[1;32m\]]\n\[\e[1;32m\]└───\[\e[1;36m\]>>> 
+\[\e[0m\]"
     echo -ne "\e[s\e[999C\e[22D\e[1;36m[🕒] ${TIME_NOW}\e[u"
 }
 PROMPT_COMMAND=set_prompt
