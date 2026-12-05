@@ -1,6 +1,17 @@
 #!/data/data/com.termux/files/usr/bin/bash
 
 echo -e "\e[1;33m[+] Installing required packages & fonts...\e[0m"
+
+# curl ভাঙা থাকলে (libcurl/openssl mismatch) প্যাকেজ আপগ্রেড করে ঠিক করা
+if ! curl --version >/dev/null 2>&1; then
+    echo -e "\e[1;33m[!] curl কাজ করছে না — প্যাকেজ আপগ্রেড করে ঠিক করা হচ্ছে...\e[0m"
+    # mirror সিলেক্ট করা না থাকলে ডিফল্ট mirror বসানো
+    if [ ! -s $PREFIX/etc/apt/sources.list ]; then
+        echo "deb https://packages.termux.dev/apt/termux-main stable main" > $PREFIX/etc/apt/sources.list
+    fi
+    apt update -y && apt full-upgrade -y
+fi
+
 pkg update -y
 pkg install figlet toilet ruby curl ncurses-utils -y
 gem install lolcat
