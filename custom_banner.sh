@@ -5,19 +5,8 @@ pkg update -y
 pkg install figlet toilet ruby curl ncurses-utils -y
 gem install lolcat
 
-mkdir -p $PREFIX/share/figlet
-
-# ANSI Shadow ফন্ট ডাউনলোড — না হলে ডিফল্ট ফন্টে ফলব্যাক
-FONT_FILE="$PREFIX/share/figlet/ANSI Shadow.flf"
-FIGLET_FONT="ANSI Shadow"
-if [ ! -s "$FONT_FILE" ]; then
-    echo -e "\e[1;33m[+] Downloading ANSI Shadow font...\e[0m"
-    curl -fsSL --retry 2 "https://raw.githubusercontent.com/xero/figlet-fonts/master/ANSI%20Shadow.flf" -o "$FONT_FILE"
-fi
-if [ ! -s "$FONT_FILE" ]; then
-    echo -e "\e[1;31m[!] ANSI Shadow font download failed — using default font instead.\e[0m"
-    FIGLET_FONT="standard"
-fi
+# ব্যানার ফন্ট — figlet-এর সাথে থাকা ডিফল্ট ফন্ট, ডাউনলোড লাগে না
+FIGLET_FONT="slant"
 
 clear
 echo -e "\e[1;32m=================================================\e[0m"
